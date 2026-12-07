@@ -794,13 +794,14 @@ function setSes(j,tok){
   SES={access_token:j.access_token||tok.access_token,refresh_token:j.refresh_token||(tok&&tok.refresh_token)||'',user:{id:u.id,email:u.email,name:(u.user_metadata&&u.user_metadata.name)||''}};
   sesSave();
 }
+function fetchTimed(url,opt){var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},20000);var cfg=Object.assign({},opt||{},{signal:ctl.signal});return fetch(url,cfg).then(function(r){clearTimeout(timer);return r;},function(e){clearTimeout(timer);if(ctl.signal.aborted)throw new Error('NetworkError: request timed out');throw e;});}
 function api(path,opt){
   opt=opt||{};
   var hd={apikey:CFG.key,'Content-Type':'application/json'};
   var bt=opt.token||(SES&&opt.auth!==false?SES.access_token:(/^sb_/.test(CFG.key)?'':CFG.key));
   if(bt)hd.Authorization='Bearer '+bt;
   if(opt.prefer)hd.Prefer=opt.prefer;
-  return fetch(CFG.url+path,{method:opt.method||'GET',headers:hd,body:opt.body!=null?JSON.stringify(opt.body):undefined,keepalive:!!opt.keepalive}).then(function(r){
+  return fetchTimed(CFG.url+path,{method:opt.method||'GET',headers:hd,body:opt.body!=null?JSON.stringify(opt.body):undefined,keepalive:!!opt.keepalive}).then(function(r){
     if(r.status===401&&SES&&opt.auth!==false&&!opt.token&&!opt.retried){
       opt.retried=true;
       return refresh().then(function(){return api(path,opt);});
@@ -951,7 +952,7 @@ function makeDict(){
 function makeSample(){
   function call(prompt,o){
     o=o||{};
-    return fetch(CFG.ai,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+SES.access_token},body:JSON.stringify({prompt:prompt})}).then(function(r){
+    return fetchTimed(CFG.ai,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+SES.access_token},body:JSON.stringify({prompt:prompt})}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){
         if(!r.ok)throw {code:r.status===429?'limit':'error',message:j.error||''};
         var t=String(j.text||'');if(o.onText)o.onText({text:t});
@@ -3193,7 +3194,7 @@ function libView(){
     if(f.size>40*1048576){msg.textContent='Файл больше 40 МБ. Сожмите его или разделите.';return;}
     var ext=((f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin').slice(0,8),path=uid()+'.'+ext;
     up.disabled=true;msg.textContent='Загружаю…';
-    fetch(CFG.url+'/storage/v1/object/materials/'+path,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+SES.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f}).then(function(r){
+    fetchTimed(CFG.url+'/storage/v1/object/materials/'+path,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+SES.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f}).then(function(r){
       if(!r.ok)return r.text().then(function(t){var m=t;try{m=JSON.parse(t).message||t;}catch(e){}throw new Error(r.status===404||/bucket/i.test(m)?'Хранилище не создано: выполните setup_v3.sql в Supabase.':m);});
       return api('/rest/v1/materials',{method:'POST',prefer:'return=representation',body:{title:title.value.trim()||f.name,description:desc.value.trim(),path:path,filename:f.name,size:f.size,mime:f.type||''}});
     }).then(function(r){
