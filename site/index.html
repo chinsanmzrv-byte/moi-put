@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Мой путь">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
 <title>Мой путь</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3903,10 +3903,10 @@ function navSnap(){return {nav:1,cur:cur,meSub:meSub,pathSub:pathSub,taskSub:tas
 function navApply(st){cur=st.cur;meSub=st.meSub;pathSub=st.pathSub;taskSub=st.taskSub;planSub=st.planSub;asgOpen=st.asg;CL.view=st.clv;CL.sel=st.cls;}
 function histTrack(hk){
   try{
-    if(!histInit){histInit=true;var rs=navSnap();rs.root=1;history.replaceState(rs,'');histStack=[hk];return;}
+    if(!histInit){histInit=true;var rs=navSnap();rs.root=1;history.replaceState(rs,'');history.pushState(rs,'');history.pushState(rs,'');histStack=[hk];return;}
     if(histSkip){histSkip=false;histStack[histStack.length-1]=hk;history.replaceState(navSnap(),'');return;}
     if(hk===histStack[histStack.length-1]){backTap=false;return;}
-    if(backTap&&histStack.length>1&&histStack[histStack.length-2]===hk){histStack.pop();backTap=false;ignorePop=true;history.back();return;}
+    if(backTap&&histStack.length>1&&histStack[histStack.length-2]===hk){histStack.pop();backTap=false;history.replaceState(navSnap(),'');return;}
     backTap=false;histStack.push(hk);history.pushState(navSnap(),'');
   }catch(e){}
 }
